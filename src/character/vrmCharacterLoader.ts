@@ -92,20 +92,34 @@ export async function loadVrmCharacter(
     const head = vrm.humanoid?.getNormalizedBoneNode('head');
     const neck = vrm.humanoid?.getNormalizedBoneNode('neck');
     const spine = vrm.humanoid?.getNormalizedBoneNode('spine');
-    const leftUpperArm = vrm.humanoid?.getNormalizedBoneNode('leftUpperArm');
-    const rightUpperArm = vrm.humanoid?.getNormalizedBoneNode('rightUpperArm');
-    const leftLowerArm = vrm.humanoid?.getNormalizedBoneNode('leftLowerArm');
-    const rightLowerArm = vrm.humanoid?.getNormalizedBoneNode('rightLowerArm');
+
+    // Preserve the imported rig's own rest pose. Different VRM authors use
+    // different bone axes; replacing rotations with fixed Euler values can
+    // twist shoulders, elbows and the neck in ways that deform the mesh.
+    const restPose = {
+      head: head?.quaternion.clone(),
+      neck: neck?.quaternion.clone(),
+      spine: spine?.quaternion.clone(),
+    };
+    const offsetEuler = new THREE.Euler();
+    const offsetQuaternion = new THREE.Quaternion();
+    const applyBoneOffset = (
+      bone: THREE.Object3D | undefined,
+      rest: THREE.Quaternion | undefined,
+      x: number,
+      y: number,
+      z: number,
+    ) => {
+      if (!bone || !rest) return;
+      offsetEuler.set(x, y, z);
+      bone.quaternion.copy(rest).multiply(offsetQuaternion.setFromEuler(offsetEuler));
+    };
 
     const damp = THREE.MathUtils.damp;
     const anim = {
       headYaw: 0,
       headPitch: 0,
       headRoll: 0,
-      leftArmZ: 1.22,
-      rightArmZ: -1.22,
-      leftElbowZ: 0.12,
-      rightElbowZ: -0.12,
       aa: 0,
       ih: 0,
       ou: 0,
@@ -122,11 +136,14 @@ export async function loadVrmCharacter(
       const t = state.elapsed;
       const dt = Math.min(state.delta, 0.05);
 
-      // Gentle breathing spine motion
-      if (spine) {
-        spine.rotation.x = Math.sin(t * 2.0) * 0.018 + (state.isListening ? 0.04 : 0);
-        spine.rotation.z = Math.sin(t * 0.9) * 0.014;
-      }
+      // Very small breathing offsets, layered on the model's original pose.
+      applyBoneOffset(
+        spine,
+        restPose.spine,
+        Math.sin(t * 2.0) * 0.012 + (state.isListening ? 0.012 : 0),
+        0,
+        Math.sin(t * 0.9) * 0.008,
+      );
 
       // Head & gaze targets
       let targetYaw = Math.sin(t * 0.65) * 0.05;
@@ -146,11 +163,6 @@ export async function loadVrmCharacter(
         lookY = 1.65;
       }
 
-      let targetLeftArmZ = 1.24;
-      let targetRightArmZ = -1.24;
-      let targetLeftElbowZ = 0.12;
-      let targetRightElbowZ = -0.12;
-
       if (state.isListening) {
         targetRoll = -0.07;
         targetPitch = 0.04 + state.listenerAmplitude * 0.05;
@@ -161,41 +173,36 @@ export async function loadVrmCharacter(
         lookY = 1.55;
       } else if (state.isSpeaking) {
         targetPitch += Math.sin(t * 5.0) * 0.04 * (0.4 + state.speechAmplitude);
-        targetYaw += Math.sin(t * 2.5) * 0.055;
-        targetLeftArmZ = 1.05 - state.speechAmplitude * 0.12;
-        targetRightArmZ = -1.05 + state.speechAmplitude * 0.12;
+        targetYaw += Math.sin(t * 2.5) * 0.035;
       }
 
-      if (state.gesture === 'wave') {
-        targetRightArmZ = 0.25;
-        targetRightElbowZ = -0.6 + Math.sin(t * 10.0) * 0.35;
-      } else if (state.gesture === 'nod') {
+      // Keep gestures in the head and face. Arbitrary arm rotations are
+      // intentionally avoided because uploaded rigs have different bone axes
+      // and skin weights; those rotations were a common source of mesh tearing.
+      if (state.gesture === 'nod') {
         targetPitch += Math.sin(t * 7.2) * 0.14;
       } else if (state.gesture === 'tilt') {
         targetRoll = 0.18;
-      } else if (state.gesture === 'celebrate') {
-        targetLeftArmZ = -0.35;
-        targetRightArmZ = 0.35;
-      }
+      anim.headYaw = damp(anim.headYaw, targetYaw, 4.5, dt);
+      anim.headPitch = damp(anim.headPitch, targetPitch, 4.5, dt);
+      anim.headRoll = damp(anim.headRoll, targetRoll, 4.0, dt);
 
-      anim.headYaw = damp(anim.headYaw, targetYaw, 5.5, dt);
-      anim.headPitch = damp(anim.headPitch, targetPitch, 5.5, dt);
-      anim.headRoll = damp(anim.headRoll, targetRoll, 5.0, dt);
-      anim.leftArmZ = damp(anim.leftArmZ, targetLeftArmZ, 6.0, dt);
-      anim.rightArmZ = damp(anim.rightArmZ, targetRightArmZ, 6.0, dt);
-      anim.leftElbowZ = damp(anim.leftElbowZ, targetLeftElbowZ, 7.0, dt);
-      anim.rightElbowZ = damp(anim.rightElbowZ, targetRightElbowZ, 7.0, dt);
-
-      if (neck) {
-        neck.rotation.set(anim.headPitch * 0.35, anim.headYaw * 0.35, anim.headRoll * 0.25);
-      }
-      if (head) {
-        head.rotation.set(anim.headPitch * 0.65, anim.headYaw * 0.65, anim.headRoll * 0.75);
-      }
-      if (leftUpperArm) leftUpperArm.rotation.z = anim.leftArmZ;
-      if (rightUpperArm) rightUpperArm.rotation.z = anim.rightArmZ;
-      if (leftLowerArm) leftLowerArm.rotation.z = anim.leftElbowZ;
-      if (rightLowerArm) rightLowerArm.rotation.z = anim.rightElbowZ;
+      // Apply conservative, smoothed offsets relative to each bone's rest pose.
+      // The combined neck/head motion stays small to avoid stretching the skin.
+      applyBoneOffset(
+        neck,
+        restPose.neck,
+        anim.headPitch * 0.25,
+        anim.headYaw * 0.25,
+        anim.headRoll * 0.2,
+      );
+      applyBoneOffset(
+        head,
+        restPose.head,
+        anim.headPitch * 0.45,
+        anim.headYaw * 0.45,
+        anim.headRoll * 0.45,
+      );
 
       lookTargetObj.position.set(
         damp(lookTargetObj.position.x, lookX, 5.0, dt),
