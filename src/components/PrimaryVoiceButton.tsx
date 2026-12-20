@@ -27,12 +27,12 @@ export function PrimaryVoiceButton({
 
   // Color palette tuned for both user brief and WCAG AA/AAA readability
   const surfaceClass = isSpeaking
-    ? 'bg-[#D9540D] hover:bg-[#C2410C] text-white shadow-[0_14px_34px_rgba(217,84,13,0.28)]'
+    ? 'bg-[#DC2626] hover:bg-[#B91C1C] text-white shadow-[0_14px_34px_rgba(220,38,38,0.28)]'
     : isListening
-      ? 'bg-[#15803D] hover:bg-[#166534] text-white shadow-[0_14px_34px_rgba(21,128,61,0.28)]'
+      ? 'bg-[#B91C1C] hover:bg-[#991B1B] text-white shadow-[0_14px_34px_rgba(185,28,28,0.28)]'
       : isProcessing
-        ? 'bg-[#166534] text-white shadow-[0_12px_28px_rgba(22,101,52,0.22)]'
-        : 'bg-[#7BE39A] hover:bg-[#62D886] text-[#0B3018] shadow-[0_12px_30px_rgba(34,197,94,0.22)]';
+        ? 'bg-[#991B1B] text-white shadow-[0_12px_28px_rgba(153,27,27,0.22)]'
+        : 'bg-[#DC2626] hover:bg-[#B91C1C] text-white shadow-[0_12px_30px_rgba(220,38,38,0.22)]';
 
   const reactiveScale = isListening
     ? 1 + Math.min(0.28, micLevel * 0.34)
@@ -100,7 +100,7 @@ export function PrimaryVoiceButton({
         aria-label={ariaAction}
         aria-live="polite"
         className={`relative z-10 flex h-[184px] w-[184px] sm:h-[200px] sm:w-[200px] cursor-pointer flex-col items-center justify-center gap-2.5 rounded-full border-[8px] border-white px-5 text-center transition-all duration-200 ease-out active:scale-[0.95] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-offset-4 ${
-          isSpeaking ? 'focus-visible:ring-orange-500' : 'focus-visible:ring-emerald-600'
+          'focus-visible:ring-red-600'
         } ${surfaceClass}`}
       >
         <Icon
