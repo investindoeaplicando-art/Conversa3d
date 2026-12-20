@@ -1,0 +1,6 @@
+{
+  "name": "Amigo de Voz 3D",
+  "description": "Conversação natural por voz em português brasileiro com personagem infantil 3D expressivo e suporte a modelos VRM.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
