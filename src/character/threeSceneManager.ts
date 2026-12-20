@@ -176,17 +176,21 @@ export class ThreeSceneManager {
 
     this.camera.aspect = aspect;
 
-    // Responsive framing: ensure the entire child character + generous headroom fits
-    // beautifully on narrow mobile viewports as well as wide desktop monitors.
-    if (aspect < 0.72) {
-      this.baseCameraPos.set(0, 0.94, 3.05);
-      this.lookAtPos.set(0, 0.64, 0);
-    } else if (aspect < 1.1) {
-      this.baseCameraPos.set(0, 0.96, 2.75);
-      this.lookAtPos.set(0, 0.68, 0);
+    // Responsive framing: fill the full-bleed viewport closely with the character
+    // so the head/face have crisp top headroom (~6-8%) while the lower legs
+    // tuck naturally behind the bottom circular voice button.
+    if (aspect < 0.65) {
+      // Narrow phones (e.g. 360-430px portrait): big, close, centered
+      this.baseCameraPos.set(0, 0.90, 2.50);
+      this.lookAtPos.set(0, 0.80, 0);
+    } else if (aspect < 1.15) {
+      // Tablets & compact square viewports
+      this.baseCameraPos.set(0, 0.92, 2.42);
+      this.lookAtPos.set(0, 0.83, 0);
     } else {
-      this.baseCameraPos.set(0, 0.98, 2.48);
-      this.lookAtPos.set(0, 0.71, 0);
+      // Desktop widescreen: close hero presence with full cowlick headroom
+      this.baseCameraPos.set(0, 0.94, 2.38);
+      this.lookAtPos.set(0, 0.85, 0);
     }
 
     this.camera.updateProjectionMatrix();
