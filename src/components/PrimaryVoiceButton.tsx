@@ -99,7 +99,7 @@ export function PrimaryVoiceButton({
         onClick={onClick}
         aria-label={ariaAction}
         aria-live="polite"
-        className={`relative z-10 flex h-[154px] w-[154px] sm:h-[168px] sm:w-[168px] cursor-pointer flex-col items-center justify-center gap-2.5 rounded-full px-5 text-center transition-all duration-200 ease-out active:scale-[0.95] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-offset-4 ${
+        className={`relative z-10 flex h-[184px] w-[184px] sm:h-[200px] sm:w-[200px] cursor-pointer flex-col items-center justify-center gap-2.5 rounded-full border-[8px] border-white px-5 text-center transition-all duration-200 ease-out active:scale-[0.95] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-offset-4 ${
           isSpeaking ? 'focus-visible:ring-orange-500' : 'focus-visible:ring-emerald-600'
         } ${surfaceClass}`}
       >
